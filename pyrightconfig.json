@@ -1,0 +1,8 @@
+{
+    "venvPath": "backend",
+    "venv": "venv_mac",
+    "extraPaths": [
+        "backend"
+    ]
+}
+
