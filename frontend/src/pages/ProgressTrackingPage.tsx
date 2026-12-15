@@ -59,9 +59,9 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
 
   if (loading) {
     return (
-      <div className="glass-panel p-12 rounded-3xl border border-white/[0.08] text-center max-w-md mx-auto my-16 shadow-2xl">
+      <div className="glass-panel p-12 rounded-3xl border border-slate-200 text-center max-w-md mx-auto my-16 shadow-2xl">
         <RefreshCw className="w-8 h-8 text-violet-400 animate-spin mx-auto mb-3 shadow-[0_0_20px_rgba(139,92,246,0.3)]" />
-        <p className="text-xs text-zinc-300 font-medium">Aggregating longitudinal attempt histories...</p>
+        <p className="text-xs text-slate-700 font-medium">Aggregating longitudinal attempt histories...</p>
       </div>
     );
   }
@@ -71,62 +71,56 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
   return (
     <div className="space-y-8 pb-20 max-w-6xl mx-auto">
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-[11px] font-semibold tracking-wide uppercase mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-[11px] font-semibold uppercase mb-2">
           <TrendingUp className="w-3.5 h-3.5 text-violet-400" />
-          Longitudinal Performance Modeling
+          Insights
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">
-          Multi-Session Progress Tracking
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Progress Tracking
         </h1>
-        <p className="text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-          Track technical score improvements and skill trajectories across interview attempts.
-        </p>
       </div>
 
       {/* Progress Metric Highlights */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] hover:border-violet-500/30 transition-all duration-300">
-          <span className="text-xs text-zinc-400 font-medium">Attempts Recorded</span>
-          <div className="text-3xl font-black text-white font-mono mt-1">
+        <div className="glass-panel card-3d p-5 rounded-2xl">
+          <span className="text-xs text-slate-500 font-medium">Attempts</span>
+          <div className="text-3xl font-black text-slate-900 font-mono mt-1">
             {progress?.total_attempts || 0}
           </div>
-          <span className="text-[11px] text-zinc-500 mt-1 block font-mono">Full interview cycles</span>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] hover:border-emerald-500/30 transition-all duration-300">
-          <span className="text-xs text-zinc-400 font-medium">Current Overall Benchmark</span>
+        <div className="glass-panel card-3d p-5 rounded-2xl">
+          <span className="text-xs text-slate-500 font-medium">Latest Score</span>
           <div className="text-3xl font-black text-emerald-400 font-mono mt-1">
             {progress?.latest_score ? `${Math.round(progress.latest_score)}%` : '0%'}
           </div>
-          <span className="text-[11px] text-zinc-500 mt-1 block font-mono">Latest session score</span>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] hover:border-amber-500/30 transition-all duration-300">
-          <span className="text-xs text-zinc-400 font-medium">Historical Average</span>
-          <div className="text-3xl font-black text-white font-mono mt-1">
+        <div className="glass-panel card-3d p-5 rounded-2xl">
+          <span className="text-xs text-slate-500 font-medium">Average</span>
+          <div className="text-3xl font-black text-slate-900 font-mono mt-1">
             {progress?.average_score ? `${Math.round(progress.average_score)}%` : '0%'}
           </div>
-          <span className="text-[11px] text-zinc-500 mt-1 block font-mono">Mean score across attempts</span>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] hover:border-violet-500/30 transition-all duration-300">
-          <span className="text-xs text-zinc-400 font-medium">Cumulative Improvement</span>
+        <div className="glass-panel card-3d p-5 rounded-2xl">
+          <span className="text-xs text-slate-500 font-medium">Delta</span>
           <div className="text-3xl font-black text-amber-300 font-mono mt-1">
             {progress && progress.score_improvement_delta > 0 ? `+${progress.score_improvement_delta}%` : '0.0%'}
           </div>
-          <span className="text-[11px] text-zinc-500 mt-1 block font-mono">From attempt 1 to latest</span>
+          <span className="text-[11px] text-slate-400 mt-1 block font-mono">From attempt 1 to latest</span>
         </div>
       </div>
 
       {/* Longitudinal Score Trajectory Chart */}
-      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-white/[0.09] space-y-4 shadow-xl">
+      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-violet-400" />
               Score Progression Over Time
             </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-500">
               Evaluated strictly in chronological order without future-session data leakage.
             </p>
           </div>
@@ -140,7 +134,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
         </div>
 
         {trajectoryData.length === 0 ? (
-          <div className="p-12 text-center text-xs text-zinc-500">
+          <div className="p-12 text-center text-xs text-slate-400">
             Complete at least one interview session to visualize your historical score trajectory.
           </div>
         ) : (
@@ -195,14 +189,14 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
       {/* Recurring Weaknesses vs Mastered Competencies */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Recurring Weaknesses */}
-        <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-white/[0.08] space-y-4 shadow-xl">
+        <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-slate-200 space-y-4 shadow-xl">
           <div className="flex items-center gap-2.5">
             <div className="p-2.5 bg-rose-500/15 rounded-xl text-rose-400 border border-rose-500/20">
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Recurring Technical Weaknesses</h3>
-              <p className="text-xs text-zinc-400">Detected systematically across multiple interview attempts</p>
+              <h3 className="text-sm font-bold text-slate-900">Recurring Technical Weaknesses</h3>
+              <p className="text-xs text-slate-500">Detected systematically across multiple interview attempts</p>
             </div>
           </div>
 
@@ -211,11 +205,11 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
               progress.recurring_weaknesses.map((rw, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 bg-[#0a0c12]/80 border border-white/[0.06] rounded-xl flex items-center justify-between"
+                  className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-zinc-200">{rw.topic}</div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">Missed in {rw.frequency} session attempt(s)</div>
+                    <div className="text-xs font-semibold text-slate-800">{rw.topic}</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5 font-mono">Missed in {rw.frequency} session attempt(s)</div>
                   </div>
                   <span
                     className={`text-[10px] font-mono px-2.5 py-1 rounded-md border uppercase font-semibold ${
@@ -229,20 +223,20 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                 </div>
               ))
             ) : (
-              <p className="text-xs text-zinc-500 italic py-4">No recurring weaknesses identified across sessions.</p>
+              <p className="text-xs text-slate-400 italic py-4">No recurring weaknesses identified across sessions.</p>
             )}
           </div>
         </div>
 
         {/* Mastered Competencies */}
-        <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-white/[0.08] space-y-4 shadow-xl">
+        <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-slate-200 space-y-4 shadow-xl">
           <div className="flex items-center gap-2.5">
             <div className="p-2.5 bg-emerald-500/15 rounded-xl text-emerald-400 border border-emerald-500/20">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Mastered Competencies</h3>
-              <p className="text-xs text-zinc-400">Demonstrated consistent high performance</p>
+              <h3 className="text-sm font-bold text-slate-900">Mastered Competencies</h3>
+              <p className="text-xs text-slate-500">Demonstrated consistent high performance</p>
             </div>
           </div>
 
@@ -258,7 +252,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                 </div>
               ))
             ) : (
-              <p className="text-xs text-zinc-500 italic py-4">Complete more sessions to establish mastery trends.</p>
+              <p className="text-xs text-slate-400 italic py-4">Complete more sessions to establish mastery trends.</p>
             )}
           </div>
         </div>
@@ -266,7 +260,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
 
       {/* Active Personalized Practice Plan */}
       <div className="space-y-4">
-        <h3 className="text-base font-bold text-white">Active Personalized Practice Tasks</h3>
+        <h3 className="text-base font-bold text-slate-900">Active Personalized Practice Tasks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {progress?.active_recommendations && progress.active_recommendations.length > 0 ? (
             progress.active_recommendations.map((rec) => {
@@ -275,7 +269,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                 <div
                   key={rec.id}
                   className={`glass-panel p-5 rounded-2xl border transition-all duration-200 ${
-                    isDone ? 'border-white/[0.04] opacity-50' : 'border-white/[0.08] hover:border-violet-500/40'
+                    isDone ? 'border-white/[0.04] opacity-50' : 'border-slate-200 hover:border-violet-500/40'
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -283,7 +277,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                       <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 font-semibold">
                         {rec.priority} Priority
                       </span>
-                      <h4 className="text-xs font-bold text-white mt-1.5">{rec.topic}</h4>
+                      <h4 className="text-xs font-bold text-slate-900 mt-1.5">{rec.topic}</h4>
                     </div>
 
                     <button
@@ -291,7 +285,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                       className={`p-1.5 rounded-xl border transition-colors ${
                         isDone
                           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          : 'bg-white/[0.04] text-zinc-400 border-white/[0.08] hover:text-emerald-400 hover:border-emerald-500/30'
+                          : 'bg-slate-100 text-slate-500 border-slate-200 hover:text-emerald-400 hover:border-emerald-500/30'
                       }`}
                       title={isDone ? 'Mark pending' : 'Mark completed'}
                     >
@@ -299,7 +293,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
                     </button>
                   </div>
 
-                  <p className="text-xs text-zinc-400 mt-2 leading-relaxed">{rec.practice_task}</p>
+                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">{rec.practice_task}</p>
 
                   {rec.resource_link && (
                     <a
@@ -315,7 +309,7 @@ export const ProgressTrackingPage: React.FC<ProgressTrackingPageProps> = ({ onSt
               );
             })
           ) : (
-            <div className="glass-panel p-8 rounded-2xl border border-white/[0.08] text-center text-xs text-zinc-400 col-span-2">
+            <div className="glass-panel p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-500 col-span-2">
               All recommended practice tasks are up to date!
             </div>
           )}

@@ -126,6 +126,9 @@ export const api = {
   },
 
   // Interviews
+  async hrPracticeTurn(resumeId: number, roleId: number, history: {role: 'user' | 'assistant'; content: string}[]) {
+    return request<{reply: string; role_title: string}>('/hr-practice/turn', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({resume_id: resumeId, role_id: roleId, history})});
+  },
   async createAttempt(jobRoleId?: number, resumeId?: number): Promise<InterviewAttempt> {
     return request<InterviewAttempt>('/attempts', {
       method: 'POST',
@@ -165,6 +168,10 @@ export const api = {
     });
   },
 
+  async endAttemptEarly(attemptId: number) {
+    return request(`/attempts/${attemptId}/end-early`, { method: 'POST' });
+  },
+
   // Coding Sandbox
   async executeCode(sessionId: number, questionId: number, sourceCode: string): Promise<CodeExecutionResponse> {
     return request<CodeExecutionResponse>(`/coding/execute?session_id=${sessionId}`, {
@@ -179,9 +186,10 @@ export const api = {
   },
 
   // Voice & Whisper
-  async transcribeAudio(file: Blob, referenceText?: string) {
+  async transcribeAudio(file: Blob, referenceText?: string, language?: string) {
     const formData = new FormData();
     formData.append('file', file, 'recorded_audio.webm');
+    if (language && language !== 'auto') formData.append('language', language);
     if (referenceText) {
       formData.append('reference_text', referenceText);
     }

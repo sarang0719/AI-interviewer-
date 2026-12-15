@@ -315,3 +315,22 @@ def complete_session(
     db.commit()
     db.refresh(session)
     return session
+
+
+@router.post('/attempts/{attempt_id}/end-early')
+def end_attempt_early(attempt_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Finalize submitted answers without treating unanswered rounds as completed."""
+    attempt = db.query(InterviewAttempt).filter(InterviewAttempt.id == attempt_id, InterviewAttempt.user_id == current_user.id).first()
+    if not attempt:
+        raise HTTPException(status_code=404, detail='Interview attempt not found.')
+    active = db.query(InterviewSession).filter(InterviewSession.attempt_id == attempt.id, InterviewSession.status == 'in_progress').first()
+    if active:
+        has_answers = db.query(CandidateAnswer).filter(CandidateAnswer.session_id == active.id).first() is not None
+        if has_answers:
+            complete_session(active.id, db, current_user)
+        else:
+            active.status = 'interrupted'
+    attempt.status = 'interrupted'
+    attempt.completed_at = datetime.utcnow()
+    db.commit()
+    return {'status': 'interrupted'}

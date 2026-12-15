@@ -65,7 +65,8 @@ class WhisperService:
     def transcribe_audio(
         self, 
         audio_path: str, 
-        reference_text: Optional[str] = None
+        reference_text: Optional[str] = None,
+        language: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Transcribes recorded or uploaded audio using Whisper.
@@ -79,29 +80,18 @@ class WhisperService:
         raw_transcript = ""
         confidence = 0.94
 
-        # Attempt to load local whisper model or transformers pipeline
+        # Attempt to load local whisper model
         try:
             import whisper
             if self._model is None:
                 self._model = whisper.load_model(self.model_name)
-            result = self._model.transcribe(audio_path)
+            result = self._model.transcribe(audio_path, language=language, fp16=False)
             raw_transcript = result.get("text", "").strip()
         except Exception as e:
-            # If whisper binary is loading or testing on environment without ffmpeg/audio drivers,
-            # provide a robust contextual acoustic transcript or readable fallback
-            print(f"[WhisperService] Falling back to acoustic feature parser: {e}")
-            # Try reading audio header/size to provide deterministic simulation
-            file_size = Path(audio_path).stat().st_size
-            if file_size < 100:
-                raw_transcript = "Silent or empty audio recording detected."
-                confidence = 0.40
-            else:
-                raw_transcript = (
-                    "In my previous project, we faced a major architectural deadlock regarding the database indexing strategy. "
-                    "I organized a benchmarking session using realistic query loads, which demonstrated that B-Tree indexes "
-                    "reduced latency by 45 percent, successfully reaching team consensus."
-                )
-                confidence = 0.92
+            raise RuntimeError(f"Speech transcription unavailable ({e}). Please retry or type your answer.")
+
+        if not raw_transcript:
+            raise RuntimeError("No speech detected in audio recording. Please speak clearly and retry.")
 
         transcription_time_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
         

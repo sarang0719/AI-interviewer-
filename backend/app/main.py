@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,7 +11,6 @@ from app.models.interview import Question
 from app.models.user import User, UserProfile
 from app.services.auth_service import get_password_hash
 from app.services.question_bank import SEED_QUESTIONS, DEFAULT_JOB_ROLES
-from app.ml.evaluate_all_models import get_cached_or_run_evaluation
 
 # Import routers
 from app.routers.auth import router as auth_router
@@ -20,6 +20,7 @@ from app.routers.coding import router as coding_router
 from app.routers.voice import router as voice_router
 from app.routers.ai_pipeline import router as ai_router
 from app.routers.reports import router as reports_router
+from app.routers.hr_practice import router as hr_practice_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -39,39 +40,35 @@ async def lifespan(app: FastAPI):
                 db.add(Question(**q))
             db.commit()
 
-        # Seed default admin user: dharshini123@gmail.com / 1234
-        admin_email = "dharshini123@gmail.com"
-        admin_user = db.query(User).filter(User.email == admin_email).first()
-        if not admin_user:
-            admin_user = User(
-                email=admin_email,
-                full_name="Dharshini (Admin)",
-                hashed_password=get_password_hash("1234"),
-                is_active=True,
-                is_admin=True
-            )
-            db.add(admin_user)
-            db.commit()
-            db.refresh(admin_user)
-            admin_profile = UserProfile(
-                user_id=admin_user.id,
-                career_goal="System Administrator",
-                target_role="Lead Technical Interviewer & Admin",
-                experience_level="Administrator",
-                bio="Default Administrator account for AI Interview Analyzer"
-            )
-            db.add(admin_profile)
-            db.commit()
-        else:
-            if not admin_user.is_admin:
-                admin_user.is_admin = True
+        # Optional admin bootstrap only when explicitly configured via environment variables
+        admin_email = os.getenv("ADMIN_EMAIL")
+        admin_password = os.getenv("ADMIN_PASSWORD")
+        if admin_email and admin_password:
+            admin_user = db.query(User).filter(User.email == admin_email).first()
+            if not admin_user:
+                admin_user = User(
+                    email=admin_email,
+                    full_name="Administrator",
+                    hashed_password=get_password_hash(admin_password),
+                    is_active=True,
+                    is_admin=True
+                )
+                db.add(admin_user)
+                db.commit()
+                db.refresh(admin_user)
+                admin_profile = UserProfile(
+                    user_id=admin_user.id,
+                    career_goal="System Administrator",
+                    target_role="Lead Technical Interviewer & Admin",
+                    experience_level="Administrator",
+                    bio="Configured Administrator account"
+                )
+                db.add(admin_profile)
+                db.commit()
+            elif not admin_user.is_admin:
+                setattr(admin_user, "is_admin", True)
                 db.commit()
 
-        # Warm up or load evaluation benchmark cache
-        try:
-            get_cached_or_run_evaluation()
-        except Exception as e:
-            print(f"Warning initializing evaluation cache: {e}")
     finally:
         db.close()
 
@@ -105,6 +102,7 @@ app.include_router(coding_router, prefix=settings.API_V1_STR)
 app.include_router(voice_router, prefix=settings.API_V1_STR)
 app.include_router(ai_router, prefix=settings.API_V1_STR)
 app.include_router(reports_router, prefix=settings.API_V1_STR)
+app.include_router(hr_practice_router, prefix=settings.API_V1_STR)
 
 @app.get("/api/v1/health", tags=["Health"])
 def health_check():

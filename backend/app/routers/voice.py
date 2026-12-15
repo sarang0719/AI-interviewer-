@@ -19,6 +19,7 @@ router = APIRouter(prefix="/voice", tags=["Voice & Whisper ASR"])
 async def transcribe_audio_file(
     file: UploadFile = File(...),
     reference_text: Optional[str] = Form(None),
+    language: Optional[str] = Form(None),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -26,6 +27,8 @@ async def transcribe_audio_file(
     Validates audio format, size, duration, and calculates Word Error Rate (WER)
     if a reference transcript is provided.
     """
+    if language not in (None, 'en', 'ta'):
+        raise HTTPException(status_code=400, detail='Unsupported transcription language.')
     filename = file.filename or "recording.webm"
     unique_name = f"voice_{current_user.id}_{uuid.uuid4().hex[:8]}_{filename}"
     save_path = settings.UPLOAD_DIR / "audio" / unique_name
@@ -35,9 +38,11 @@ async def transcribe_audio_file(
         f.write(contents)
 
     try:
-        result = whisper_service.transcribe_audio(str(save_path), reference_text=reference_text)
+        result = whisper_service.transcribe_audio(str(save_path), reference_text=reference_text, language=language)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
     return TranscriptResponse(
         raw_transcript=result["raw_transcript"],
@@ -79,7 +84,12 @@ async def submit_spoken_answer(
         f.write(contents)
 
     # 1. Transcribe with Whisper
-    trans_res = whisper_service.transcribe_audio(str(save_path))
+    try:
+        trans_res = whisper_service.transcribe_audio(str(save_path))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     transcript_text = trans_res["raw_transcript"]
 
     # 2. Evaluate with RoBERTa rubric engine
@@ -113,13 +123,13 @@ async def submit_spoken_answer(
         db.commit()
         db.refresh(ans)
     else:
-        ans.submitted_text = transcript_text
-        ans.audio_file_path = str(save_path)
-        ans.duration_seconds = duration_seconds
-        ans.score = eval_res["score"]
-        ans.rubric_scores = eval_res["rubric_scores"]
-        ans.semantic_similarity = eval_res["semantic_similarity"]
-        ans.feedback = eval_res["feedback"]
+        setattr(ans, "submitted_text", transcript_text)
+        setattr(ans, "audio_file_path", str(save_path))
+        setattr(ans, "duration_seconds", duration_seconds)
+        setattr(ans, "score", eval_res["score"])
+        setattr(ans, "rubric_scores", eval_res["rubric_scores"])
+        setattr(ans, "semantic_similarity", eval_res["semantic_similarity"])
+        setattr(ans, "feedback", eval_res["feedback"])
         db.commit()
 
     # Link AudioTranscript
@@ -149,8 +159,8 @@ def correct_user_transcript(
     if not trans:
         raise HTTPException(status_code=404, detail="Audio transcript record not found.")
 
-    trans.corrected_transcript = corrected_text
-    trans.wer_score = compute_word_error_rate(reference=corrected_text, hypothesis=trans.raw_transcript)
+    setattr(trans, "corrected_transcript", corrected_text)
+    setattr(trans, "wer_score", compute_word_error_rate(reference=corrected_text, hypothesis=str(trans.raw_transcript)))
     db.commit()
 
     return {

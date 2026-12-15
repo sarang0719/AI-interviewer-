@@ -1,5 +1,6 @@
 import re
 import math
+import hashlib
 from typing import Dict, Any, List, Optional
 import numpy as np
 
@@ -71,16 +72,17 @@ class RobertaService:
         except Exception:
             pass
 
-        # Deterministic semantic hash projection based on n-grams and vocabulary
+        # Deterministic cross-process token projection (blake2b) when RoBERTa weights are not loaded
         words = re.findall(r'\b[a-z]{3,}\b', text.lower())
         vec = np.zeros(embedding_dim, dtype=np.float32)
         if not words:
             return vec
 
         for idx, word in enumerate(words):
-            hash_val = hash(word)
-            pos = abs(hash_val) % embedding_dim
-            sign = 1.0 if hash_val > 0 else -1.0
+            digest = hashlib.blake2b(word.encode("utf-8"), digest_size=8).digest()
+            hash_val = int.from_bytes(digest, "little", signed=False)
+            pos = hash_val % embedding_dim
+            sign = 1.0 if (hash_val & 1) == 0 else -1.0
             vec[pos] += sign * (1.0 / math.sqrt(idx + 1))
 
         norm = np.linalg.norm(vec)
@@ -185,6 +187,7 @@ class RobertaService:
         return {
             "score": final_answer_score,
             "semantic_similarity": round(float(rubric_sim), 4),
+            "model_used": self.model_name if self._is_loaded else "deterministic-token-projection",
             "rubric_scores": {
                 "relevance": relevance,
                 "completeness": completeness,

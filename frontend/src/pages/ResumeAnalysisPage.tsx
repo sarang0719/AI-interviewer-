@@ -137,10 +137,10 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
           <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
           AI Resume Skill Intelligence
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
           Resume Skill Analyzer
         </h1>
-        <p className="text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+        <p className="text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
           Extract technical skills and benchmark candidate alignment against target roles.
         </p>
       </div>
@@ -155,9 +155,9 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
       {/* Configuration & Upload Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Step 1: Matching Mode & Role Selection */}
-        <div className="glass-panel p-6 sm:p-7 rounded-2xl border border-white/[0.08] space-y-4">
+        <div className="glass-panel p-6 sm:p-7 rounded-2xl border border-slate-200 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
               <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">
                 <Briefcase className="w-4 h-4" />
               </div>
@@ -166,14 +166,14 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-[#090b12] rounded-xl border border-white/[0.06]">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-50 rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={handleToggleAutoMode}
               className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors duration-75 active:scale-[0.99] ${
                 matchingMode === 'auto'
                   ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
@@ -185,7 +185,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
               className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors duration-75 active:scale-[0.99] ${
                 matchingMode === 'manual'
                   ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <Layers className="w-3.5 h-3.5 text-violet-300" />
@@ -194,18 +194,15 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
           </div>
 
           {matchingMode === 'auto' ? (
-            <div className="p-4 rounded-xl bg-cyan-950/20 border border-cyan-500/25 space-y-2">
+            <div className="p-4 rounded-xl bg-cyan-50 border border-cyan-500/25 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-cyan-300">
                 <Sparkles className="w-4 h-4 text-cyan-400" />
-                <span>AI Intelligent Career Role Matching</span>
+                <span>AI Auto-Match Active</span>
               </div>
-              <p className="text-[11px] text-zinc-300 leading-relaxed">
-                When you upload your resume, the AI examines your complete skill set, project experience, and technical depth across all engineering roles to automatically determine your highest-accuracy role match.
-              </p>
               {recommendedRole && (
-                <div className="pt-2 flex items-center gap-2 text-xs font-mono text-cyan-300">
+                <div className="pt-1 flex items-center gap-2 text-xs font-mono text-cyan-300">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                  <span>Current Best Match: <strong>{recommendedRole.title} ({recommendedRole.accuracy_percentage})</strong></span>
+                  <span>Best Match: <strong>{recommendedRole.title} ({recommendedRole.accuracy_percentage})</strong></span>
                 </div>
               )}
             </div>
@@ -221,8 +218,8 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                     onClick={() => handleSelectRole(role.id)}
                     className={`w-full text-left flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors duration-75 active:scale-[0.99] ${
                       isSelected
-                        ? 'bg-violet-950/30 border-violet-500/70 shadow-[0_0_15px_rgba(139,92,246,0.18)] ring-1 ring-violet-500/40 text-white'
-                        : 'bg-[#10121d]/70 border-white/[0.06] text-zinc-300 hover:bg-[#151826] hover:border-white/[0.14]'
+                        ? 'bg-violet-50 border-violet-500/70 shadow-[0_0_15px_rgba(139,92,246,0.18)] ring-1 ring-violet-500/40 text-slate-900'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-white hover:border-white/[0.14]'
                     }`}
                   >
                     <span
@@ -233,7 +230,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                       {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-white flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-900 flex items-center justify-between">
                         <span className="truncate">{role.title}</span>
                         {roleMatchItem && (
                           <span className="text-[10px] font-mono font-bold text-cyan-300">
@@ -241,15 +238,15 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">{role.description}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{role.description}</div>
                       <div className="flex flex-wrap gap-1 mt-2">
                         {role.required_skills.slice(0, 4).map((s) => (
-                          <span key={s} className="text-[9px] bg-white/[0.05] border border-white/[0.08] text-zinc-300 px-1.5 py-0.5 rounded font-mono">
+                          <span key={s} className="text-[9px] bg-slate-100 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-mono">
                             {s}
                           </span>
                         ))}
                         {role.required_skills.length > 4 && (
-                          <span className="text-[9px] text-zinc-500 font-mono self-center">
+                          <span className="text-[9px] text-slate-400 font-mono self-center">
                             +{role.required_skills.length - 4}
                           </span>
                         )}
@@ -263,26 +260,23 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
         </div>
 
         {/* Step 2: Upload Resume */}
-        <div className="glass-panel p-6 sm:p-7 rounded-2xl border border-white/[0.08] flex flex-col justify-between space-y-4">
+        <div className="glass-panel p-6 sm:p-7 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-4">
           <div>
-            <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
               <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/20">
                 <Upload className="w-4 h-4" />
               </div>
-              <span>2. Upload Candidate Resume (PDF / DOCX)</span>
+              <span>2. Upload Resume (PDF / DOCX)</span>
             </div>
-            <p className="text-xs text-zinc-400 mt-1">
-              Supports standard PDF and DOCX files. Automatic skill extraction, candidate name detection, and eligibility evaluation.
-            </p>
 
-            <label className="mt-4 flex flex-col items-center justify-center p-8 border-2 border-dashed border-white/10 hover:border-cyan-500/60 rounded-2xl bg-[#0b0d14]/70 hover:bg-cyan-950/10 cursor-pointer transition-colors duration-150 group">
+            <label className="mt-4 flex flex-col items-center justify-center p-8 border-2 border-dashed border-slate-200 hover:border-cyan-500/60 rounded-2xl bg-slate-50 hover:bg-cyan-950/10 cursor-pointer transition-colors duration-150 group">
               <div className="p-3.5 bg-cyan-500/10 rounded-2xl text-cyan-400 group-hover:scale-105 group-hover:text-cyan-300 transition-all duration-150 mb-3 border border-cyan-500/20 shadow-lg">
                 <FileText className="w-6 h-6" />
               </div>
-              <span className="text-xs font-semibold text-zinc-200 group-hover:text-white transition-colors">
+              <span className="text-xs font-semibold text-slate-800 group-hover:text-slate-900 transition-colors">
                 {file ? file.name : 'Click to browse or drop resume file (PDF / DOCX)'}
               </span>
-              <span className="text-[11px] text-zinc-500 mt-1">PDF or DOCX (up to 15MB)</span>
+              <span className="text-[11px] text-slate-400 mt-1">PDF or DOCX (up to 15MB)</span>
               <input
                 type="file"
                 accept=".pdf,.docx,.doc"
@@ -294,8 +288,8 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
           </div>
 
           {resumes.length > 0 && (
-            <div className="pt-4 border-t border-white/[0.08]">
-              <span className="text-xs font-semibold text-zinc-300">Previous Resumes:</span>
+            <div className="pt-4 border-t border-slate-200">
+              <span className="text-xs font-semibold text-slate-700">Previous Resumes:</span>
               <div className="flex flex-wrap gap-2 mt-2">
                 {resumes.map((r) => {
                   const isCur = selectedResumeId === r.id;
@@ -309,7 +303,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                       className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition-colors duration-75 cursor-pointer ${
                         isCur
                           ? 'bg-cyan-600/20 border-cyan-500/50 text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.2)]'
-                          : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.07]'
+                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-200'
                       }`}
                     >
                       {r.filename}
@@ -324,16 +318,16 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
 
       {/* Step 3: Analysis Results */}
       {analyzing && (
-        <div className="glass-panel p-10 rounded-2xl border border-white/[0.08] text-center">
+        <div className="glass-panel p-10 rounded-2xl border border-slate-200 text-center">
           <div className="w-10 h-10 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-3 shadow-[0_0_20px_rgba(6,182,212,0.4)]" />
-          <p className="text-xs text-zinc-300 font-medium">AI is evaluating resume skills, candidate details, and eligibility criteria...</p>
+          <p className="text-xs text-slate-700 font-medium">AI is evaluating resume skills, candidate details, and eligibility criteria...</p>
         </div>
       )}
 
       {analysis && !analyzing && (
         <div className="space-y-6">
           {/* CANDIDATE PASSPORT & VERIFIED IDENTITY CARD */}
-          <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-[#0d121f] via-[#090b14] to-[#0e1628] shadow-2xl relative overflow-hidden">
+          <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-white via-slate-50 to-violet-50/40 shadow-2xl relative overflow-hidden">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
               <div className="flex items-start gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 shadow-lg shrink-0">
@@ -341,7 +335,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                 </div>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                    <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                       {candidateInfo?.name || 'Verified Candidate'}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
@@ -349,24 +343,24 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                       Document Verified
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-300 font-medium">
+                  <p className="text-xs text-slate-700 font-medium">
                     {candidateInfo?.headline || 'Technical Software Engineering Candidate'}
                   </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-zinc-400 font-mono">
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-500 font-mono">
                     {candidateInfo?.email && (
-                      <span className="flex items-center gap-1 text-zinc-300">
+                      <span className="flex items-center gap-1 text-slate-700">
                         <Mail className="w-3.5 h-3.5 text-cyan-400" />
                         {candidateInfo.email}
                       </span>
                     )}
                     {candidateInfo?.phone && (
-                      <span className="flex items-center gap-1 text-zinc-300">
+                      <span className="flex items-center gap-1 text-slate-700">
                         <Phone className="w-3.5 h-3.5 text-amber-400" />
                         {candidateInfo.phone}
                       </span>
                     )}
                     {candidateInfo?.primary_degree && (
-                      <span className="flex items-center gap-1 text-zinc-300">
+                      <span className="flex items-center gap-1 text-slate-700">
                         <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
                         {candidateInfo.primary_degree.slice(0, 50)}
                       </span>
@@ -392,7 +386,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                     )}
                     <span>{eligibility.status}</span>
                   </div>
-                  <span className="text-[11px] text-zinc-300 max-w-xs text-left lg:text-right">
+                  <span className="text-[11px] text-slate-700 max-w-xs text-left lg:text-right">
                     {eligibility.verdict}
                   </span>
                 </div>
@@ -401,10 +395,10 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
 
             {/* Detailed Eligibility Checklist */}
             {eligibility?.criteria_checklist && eligibility.criteria_checklist.length > 0 && (
-              <div className="mt-6 pt-5 border-t border-white/[0.08]">
-                <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-3 font-semibold flex items-center gap-2">
+              <div className="mt-6 pt-5 border-t border-slate-200">
+                <div className="text-[11px] font-mono text-slate-500 uppercase tracking-wider mb-3 font-semibold flex items-center gap-2">
                   <span>ATS Eligibility Criteria Evaluation</span>
-                  <span className="text-zinc-500 font-normal">({currentRole?.title})</span>
+                  <span className="text-slate-400 font-normal">({currentRole?.title})</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {eligibility.criteria_checklist.map((c, idx) => (
@@ -417,7 +411,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                       }`}
                     >
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center justify-between">
+                        <div className="text-xs font-bold text-slate-900 flex items-center justify-between">
                           <span>{c.name}</span>
                           <span
                             className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
@@ -429,9 +423,9 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                             {c.badge}
                           </span>
                         </div>
-                        <div className="text-[10px] text-zinc-400 mt-1">Req: {c.required}</div>
+                        <div className="text-[10px] text-slate-500 mt-1">Req: {c.required}</div>
                       </div>
-                      <div className="text-[11px] font-mono font-semibold text-zinc-200 truncate">
+                      <div className="text-[11px] font-mono font-semibold text-slate-800 truncate">
                         {c.actual}
                       </div>
                     </div>
@@ -443,7 +437,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
 
           {/* AI Role Recommendation Showcase Banner */}
           {recommendedRole && (
-            <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/30 via-[#0e121d] to-indigo-950/30 shadow-2xl relative overflow-hidden">
+            <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-cyan-500/40 bg-gradient-to-r from-violet-50 via-white to-cyan-50 shadow-2xl relative overflow-hidden">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono uppercase font-bold tracking-wider">
@@ -451,14 +445,14 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                     AI Best Role Recommendation
                   </div>
                   <div className="flex items-baseline gap-3">
-                    <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                       {recommendedRole.title}
                     </h2>
                     <span className="px-3 py-1 rounded-full text-xs font-black font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                       {recommendedRole.accuracy_percentage} Match
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-300 max-w-2xl leading-relaxed">
+                  <p className="text-xs text-slate-700 max-w-2xl leading-relaxed">
                     {recommendedRole.reason}
                   </p>
                 </div>
@@ -477,8 +471,8 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
 
               {/* Cross-Role Accuracy Comparison Grid */}
               {allRankedRoles.length > 1 && (
-                <div className="mt-6 pt-5 border-t border-white/[0.08]">
-                  <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider block mb-3 font-semibold">
+                <div className="mt-6 pt-5 border-t border-slate-200">
+                  <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider block mb-3 font-semibold">
                     Cross-Role Match Breakdown & Accuracy (Click to view role):
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -491,17 +485,17 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                           onClick={() => handleSelectRole(r.id)}
                           className={`w-full text-left p-3.5 rounded-xl border cursor-pointer transition-colors duration-75 active:scale-[0.99] ${
                             isSelected
-                              ? 'bg-cyan-950/40 border-cyan-500/70 shadow-sm ring-1 ring-cyan-500/40'
-                              : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05]'
+                              ? 'bg-violet-50 border-cyan-500/70 shadow-sm ring-1 ring-cyan-500/40'
+                              : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-white truncate">{r.title}</span>
-                            <span className={`text-xs font-mono font-bold ${isSelected ? 'text-cyan-300' : 'text-zinc-400'}`}>
+                            <span className="text-xs font-bold text-slate-900 truncate">{r.title}</span>
+                            <span className={`text-xs font-mono font-bold ${isSelected ? 'text-cyan-300' : 'text-slate-500'}`}>
                               {r.accuracy_percentage}
                             </span>
                           </div>
-                          <div className="text-[10px] text-zinc-400 mt-1">
+                          <div className="text-[10px] text-slate-500 mt-1">
                             {r.required_matched} / {r.required_total} core competencies
                           </div>
                         </button>
@@ -514,7 +508,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
           )}
 
           {/* Current Evaluation Score Card - Instant in-memory updates */}
-          <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#0e111a] via-[#090b12] to-[#0e111a] shadow-2xl relative overflow-hidden">
+          <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-violet-50/40 shadow-2xl relative overflow-hidden">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative z-10">
               <div>
                 <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -522,12 +516,12 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                   Job Alignment Evaluation Score ({currentRole?.title})
                 </span>
                 <div className="flex items-center gap-4 mt-2">
-                  <span className="text-5xl font-black text-white font-mono tracking-tight">
+                  <span className="text-5xl font-black text-slate-900 font-mono tracking-tight">
                     {Math.round(displayScore)}%
                   </span>
                   <ScoreBadge score={displayScore} size="lg" />
                 </div>
-                <p className="text-xs text-zinc-400 mt-2 max-w-xl leading-relaxed">
+                <p className="text-xs text-slate-500 mt-2 max-w-xl leading-relaxed">
                   Weighted alignment: 75% required competencies + 25% stack complement.
                 </p>
               </div>
@@ -545,7 +539,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
             </div>
 
             {/* Matched vs Missing Grid - Instant in-memory updates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 pt-6 border-t border-white/[0.08] relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 pt-6 border-t border-slate-200 relative z-10">
               {/* Matched Skills */}
               <div className="space-y-2.5">
                 <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
@@ -562,7 +556,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({ onStartI
                     </span>
                   ))}
                   {displayMatchedSkills.length === 0 && (
-                    <span className="text-xs text-zinc-500 italic">No direct matches found.</span>
+                    <span className="text-xs text-slate-400 italic">No direct matches found.</span>
                   )}
                 </div>
               </div>

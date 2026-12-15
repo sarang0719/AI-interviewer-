@@ -16,6 +16,8 @@ import { api } from '../services/api';
 import { InterviewAttempt, InterviewSession, Question, AnswerResponse } from '../types';
 import { CodeEditor } from '../components/CodeEditor';
 import { AudioRecorder } from '../components/AudioRecorder';
+import { Tilt3DCard } from '../components/Tilt3DCard';
+import { VoiceHRPractice } from '../components/VoiceHRPractice';
 
 interface InterviewRunnerPageProps {
   initialAttemptId?: number;
@@ -40,15 +42,21 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(900); // 15 mins
   const [inputMode, setInputMode] = useState<'text' | 'voice'>('text');
+  const [voicePractice, setVoicePractice] = useState(false);
 
-  // --- Proctored Exam Mode States ---
+  // --- Proctored Exam Mode States (optional for formal assessments) ---
+  const [proctorEnabled, setProctorEnabled] = useState(false);
   const [examStarted, setExamStarted] = useState(false);
   const [warningCount, setWarningCount] = useState(0);
   const [warningModalOpen, setWarningModalOpen] = useState(false);
   const [warningMessage, setWarningMessage] = useState('');
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [disqualificationReason, setDisqualificationReason] = useState('');
-  const lastViolationTimeRef = useRef<number>(0);
+  const [finalizeError, setFinalizeError] = useState('');
+  const [finalizing, setFinalizing] = useState(false);
+  const finalizeStarted = useRef(false);
+  const awayRef = useRef(false);
+  const warningCountRef = useRef(0);
 
   const loadSessionQuestions = useCallback(async (session: InterviewSession) => {
     setCurrentSession(session);
@@ -109,40 +117,60 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
 
   // --- Proctoring Violation Handler ---
   const triggerViolation = useCallback((reason: string) => {
-    const now = Date.now();
-    // Debounce violations within 1.5 seconds to prevent double-counting on blur+visibilitychange
-    if (now - lastViolationTimeRef.current < 1500) return;
-    lastViolationTimeRef.current = now;
-
-    setWarningCount((prev) => {
-      const nextCount = prev + 1;
-      if (nextCount >= 3) {
-        setIsDisqualified(true);
-        setDisqualificationReason('Exceeded maximum permitted tab-switch violations (3/3). Assessment automatically cancelled.');
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
-      } else {
-        setWarningMessage(reason);
-        setWarningModalOpen(true);
-      }
-      return nextCount;
-    });
+    if (awayRef.current) return;
+    awayRef.current = true;
+    const nextCount = ++warningCountRef.current;
+    setWarningCount(nextCount);
+    if (nextCount >= 3) {
+      setIsDisqualified(true);
+      setDisqualificationReason('The assessment ended after three tab switches. Your submitted answers will be scored.');
+    } else {
+      setWarningMessage(reason);
+      setWarningModalOpen(true);
+    }
   }, []);
 
-  // --- Event Listeners for Tab Switching & Fullscreen Exit ---
+  const finalizeEarly = useCallback(async () => {
+    if (!attempt || finalizing) return;
+    setFinalizing(true);
+    setFinalizeError('');
+    try {
+      await api.endAttemptEarly(attempt.id);
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      onInterviewCompleted(attempt.id);
+    } catch {
+      setFinalizeError('Unable to save the result. Check your connection and try again.');
+    } finally {
+      setFinalizing(false);
+    }
+  }, [attempt, finalizing, onInterviewCompleted]);
+
   useEffect(() => {
-    if (!examStarted || isDisqualified) return;
+    if (isDisqualified && !isSubmitting && attempt && !finalizeStarted.current) {
+      finalizeStarted.current = true;
+      void finalizeEarly();
+    }
+  }, [isDisqualified, isSubmitting, attempt, finalizeEarly]);
+
+  // --- Event Listeners for Tab Switching & Fullscreen Exit (Exam Lock only) ---
+  useEffect(() => {
+    if (!examStarted || !proctorEnabled || isDisqualified) return;
 
     const handleVisibility = () => {
       if (document.hidden) {
         triggerViolation('Tab switch detected! Navigating away from the assessment window is strictly prohibited.');
+      } else if (document.hasFocus()) {
+        awayRef.current = false;
       }
     };
 
+    const handleBlur = () => triggerViolation('You left the assessment window. Return to the exam to continue.');
+    const handleFocus = () => { if (!document.hidden) awayRef.current = false; };
+
     const handleFullscreenChange = () => {
-      if (!document.fullscreenElement && examStarted && !isDisqualified) {
-        triggerViolation('Fullscreen mode was exited! Fullscreen is mandatory for this exam.');
+      if (!document.fullscreenElement && examStarted && !isDisqualified && !awayRef.current && !document.hidden) {
+        setWarningMessage('Fullscreen was exited. Please return to fullscreen to continue.');
+        setWarningModalOpen(true);
       }
     };
 
@@ -154,34 +182,39 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
 
     document.addEventListener('visibilitychange', handleVisibility);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('focus', handleFocus);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [examStarted, isDisqualified, triggerViolation]);
+  }, [examStarted, proctorEnabled, isDisqualified, triggerViolation]);
 
-  // --- Start Exam Mode in Fullscreen ---
+  // --- Start Session ---
   const handleLaunchExamMode = async () => {
-    try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-    } catch {
-      // Fullscreen permitted even if rejected by browser policy
+    if (proctorEnabled) {
+      try {
+        if (document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch { setWarningMessage('Fullscreen is required. Please allow fullscreen and try again.'); return; }
+      if (!document.fullscreenElement) { setWarningMessage('Fullscreen is required. Please allow fullscreen and try again.'); return; }
     }
     setExamStarted(true);
   };
 
   const handleReenterFullscreen = async () => {
     try {
-      if (document.documentElement.requestFullscreen) {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();
       }
-    } catch {}
-    setWarningModalOpen(false);
+      if (document.fullscreenElement) setWarningModalOpen(false);
+    } catch { setWarningMessage('Please allow fullscreen to continue.'); }
   };
 
   const currentQ = questions[currentQIndex];
@@ -240,7 +273,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
         loadSessionQuestions(nextSess);
       } else {
         // Complete interview & run CatBoost final prediction!
-        await api.predictAttempt(attempt.id);
+        try { await api.predictAttempt(attempt.id); } catch (err) { console.warn('AI prediction unavailable:', err); }
         onInterviewCompleted(attempt.id);
       }
     } catch (err) {
@@ -254,11 +287,13 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
     return `${m}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
+  if (voicePractice && resumeId && jobRoleId) return <VoiceHRPractice resumeId={resumeId} roleId={jobRoleId} onBack={() => setVoicePractice(false)} />;
+
   // 1. Disqualified Screen (Triggered on 3rd violation or immediate exit)
   if (isDisqualified) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="glass-panel p-8 sm:p-10 rounded-3xl border border-rose-500/40 bg-[#120a0e] max-w-lg text-center space-y-5 shadow-2xl relative overflow-hidden">
+        <div className="glass-panel p-8 sm:p-10 rounded-3xl border border-rose-500/40 bg-white max-w-lg text-center space-y-5 shadow-2xl relative overflow-hidden">
           <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
             <XCircle className="w-9 h-9 text-rose-400" />
           </div>
@@ -266,66 +301,85 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
             <span className="text-[11px] font-mono uppercase tracking-widest text-rose-400 font-bold block mb-1">
               Proctoring Policy Violation
             </span>
-            <h2 className="text-2xl font-black text-white">Assessment Cancelled</h2>
-            <p className="text-xs text-zinc-300 mt-2 leading-relaxed">
+            <h2 className="text-2xl font-black text-slate-900">Assessment ended</h2>
+            <p className="text-xs text-slate-700 mt-2 leading-relaxed">
               {disqualificationReason || 'You have exceeded the maximum allowed tab-switching limit (3/3). In accordance with assessment rules, your test has been immediately cancelled.'}
             </p>
           </div>
-          <div className="p-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-[11px] text-zinc-400 font-mono">
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-500 font-mono">
             Violations Recorded: 3 / 3 (Limit Reached)
           </div>
+          {finalizeError && <p role="alert" className="text-rose-700 text-sm">{finalizeError}</p>}
           <button
-            onClick={() => window.location.reload()}
+            onClick={finalizeEarly} disabled={finalizing}
             className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-rose-900/40"
           >
-            Return to Dashboard
+            {finalizing ? 'Preparing your report…' : 'Retry preparing report'}
           </button>
         </div>
       </div>
     );
   }
 
-  // 2. Proctored Exam Mode Gateway (Pre-test full screen lock)
+  // 2. Interview Mode Gateway
   if (!examStarted) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="glass-panel p-8 sm:p-10 rounded-3xl border border-violet-500/30 bg-[#0d0f18] max-w-xl text-center space-y-6 shadow-2xl relative overflow-hidden">
-          <div className="w-16 h-16 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 mx-auto shadow-[0_0_30px_rgba(139,92,246,0.3)]">
-            <Lock className="w-8 h-8 text-amber-300" />
+        <Tilt3DCard intensity={4} className="glass-panel p-8 rounded-3xl max-w-md w-full text-center space-y-6">
+          <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center mx-auto shadow-[0_0_25px_rgba(124,58,237,0.3)]">
+            <Lock className="w-7 h-7 text-cyan-300" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-widest text-violet-400 font-bold block mb-1">
-              Proctored Assessment Environment
-            </span>
-            <h2 className="text-2xl font-black text-white">Locked Exam Mode</h2>
-            <p className="text-xs text-zinc-400 mt-2 leading-relaxed max-w-md mx-auto">
-              This mock interview operates under strict examination protocols to ensure assessment integrity.
-            </p>
+            <h2 className="text-2xl font-black text-slate-900">Ready to Start</h2>
+            <p className="text-xs text-slate-500 mt-1">3 Rounds: Aptitude · Coding · Behavioral</p>
           </div>
 
-          <div className="text-left space-y-2.5 bg-[#090b12] p-4 rounded-2xl border border-white/[0.07] text-xs">
-            <div className="flex items-start gap-2.5 text-zinc-300">
-              <Maximize className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
-              <span><strong>Fullscreen Mandatory:</strong> The assessment runs strictly in full screen.</span>
-            </div>
-            <div className="flex items-start gap-2.5 text-zinc-300">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <span><strong>Tab Switch Limit (Max 3):</strong> Switching browser tabs triggers immediate warnings. After 3 warnings, the test is automatically cancelled.</span>
-            </div>
-            <div className="flex items-start gap-2.5 text-zinc-300">
-              <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <span><strong>Zero Navigation:</strong> Exiting the page or closing the window will immediately cancel the test.</span>
-            </div>
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-50 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setProctorEnabled(false)}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                !proctorEnabled
+                  ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Practice Mode
+            </button>
+            <button
+              type="button"
+              onClick={() => setProctorEnabled(true)}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                proctorEnabled
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Exam Lock
+            </button>
           </div>
+
+          {proctorEnabled && (
+            <div className="text-left space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-amber-500/20 text-[11px] text-slate-700">
+              <div className="flex items-center gap-2"><Maximize className="w-3.5 h-3.5 text-violet-400" /> Fullscreen enforced</div>
+              <div className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> The third tab switch ends the assessment and scores submitted answers.</div>
+            </div>
+          )}
+          {warningMessage && <p role="alert" className="text-rose-700 text-xs">{warningMessage}</p>}
+
+          {!proctorEnabled && resumeId && jobRoleId && <button type="button" onClick={() => setVoicePractice(true)} className="w-full flex items-center justify-center gap-2 py-3 bg-white border border-indigo-200 text-indigo-700 font-semibold text-sm rounded-xl"><Mic className="w-4 h-4"/> Practice with AI HR (voice)</button>}
+          {!proctorEnabled && (!resumeId || !jobRoleId) && <p className="text-xs text-slate-500">For AI HR voice practice, analyze your resume and select a role in Resume AI first.</p>}
 
           <button
+            type="button"
             onClick={handleLaunchExamMode}
-            className="w-full flex items-center justify-center gap-2 py-3.5 bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-700 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] transition-all active:scale-[0.98]"
+            className="w-full flex items-center justify-center gap-2 py-3.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs rounded-xl shadow-[0_10px_28px_rgba(124,58,237,0.4)] transition-all active:scale-[0.98] cursor-pointer"
           >
-            <Maximize className="w-4 h-4" />
-            <span>Launch Fullscreen & Start Assessment</span>
+            <span>{proctorEnabled ? 'Start Exam Lock' : 'Start Practice'}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
-        </div>
+        </Tilt3DCard>
       </div>
     );
   }
@@ -335,7 +389,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
       {/* Warning Alert Modal */}
       {warningModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center px-4">
-          <div className="glass-panel p-7 rounded-3xl border border-amber-500/40 bg-[#14100c] max-w-md text-center space-y-4 shadow-2xl">
+          <div className="glass-panel p-7 rounded-3xl border border-amber-500/40 bg-white max-w-md text-center space-y-4 shadow-2xl">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
               <ShieldAlert className="w-7 h-7 text-amber-400 animate-bounce" />
             </div>
@@ -343,10 +397,10 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
               <span className="text-[11px] font-mono uppercase tracking-widest text-amber-400 font-bold block mb-1">
                 Proctoring Violation Warning
               </span>
-              <h3 className="text-xl font-black text-white">
+              <h3 className="text-xl font-black text-slate-900">
                 Warning {warningCount} of 3
               </h3>
-              <p className="text-xs text-zinc-300 mt-2 leading-relaxed">
+              <p className="text-xs text-slate-700 mt-2 leading-relaxed">
                 {warningMessage}
               </p>
               <p className="text-[11px] text-amber-300 font-semibold mt-2">
@@ -363,22 +417,24 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
         </div>
       )}
 
-      {/* Proctoring Status Header */}
+      {/* Status Header */}
       <div className="flex items-center justify-between px-2 text-xs">
         <div className="flex items-center gap-2 text-emerald-400 font-semibold tracking-wide uppercase text-[10px]">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          Proctored Exam Mode Active
+          {proctorEnabled ? 'Exam Lock Active' : 'Practice Mode'}
         </div>
         <div className="flex items-center gap-3">
-          <span className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border ${
-            warningCount === 0
-              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-              : warningCount === 1
-              ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-              : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-          }`}>
-            Violations: {warningCount} / 3
-          </span>
+          {proctorEnabled && (
+            <span className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border ${
+              warningCount === 0
+                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                : warningCount === 1
+                ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+            }`}>
+              Violations: {warningCount} / 3
+            </span>
+          )}
           <button
             onClick={() => {
               if (window.confirm('Exiting will immediately cancel this interview attempt. Are you sure?')) {
@@ -386,7 +442,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                 setDisqualificationReason('Candidate manually exited the proctored assessment.');
               }
             }}
-            className="text-[11px] text-zinc-500 hover:text-rose-400 transition-colors"
+            className="text-[11px] text-slate-400 hover:text-rose-400 transition-colors"
           >
             Cancel Test
           </button>
@@ -394,7 +450,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
       </div>
 
       {/* Round Progress Tracker Banner */}
-      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           {attempt?.sessions.map((sess) => {
             const isCurrent = currentSession?.id === sess.id;
@@ -408,7 +464,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                     ? 'bg-gradient-to-r from-violet-600 to-indigo-600 border-violet-400/40 text-white shadow-[0_0_15px_rgba(139,92,246,0.35)]'
                     : isCompleted
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                    : 'bg-white/[0.02] border-white/[0.06] text-zinc-500 hover:text-zinc-300'
+                    : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-700'
                 }`}
               >
                 {isCompleted ? (
@@ -423,11 +479,11 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3.5 py-1.5 bg-[#0e1017] border border-white/[0.08] rounded-xl text-xs font-mono text-amber-300 shadow-inner">
+          <div className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-amber-300 shadow-inner">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>{formatTimer(timerSeconds)}</span>
           </div>
-          <div className="text-xs text-zinc-400 font-mono">
+          <div className="text-xs text-slate-500 font-mono">
             Q {questions.length > 0 ? currentQIndex + 1 : 0} of {questions.length}
           </div>
         </div>
@@ -435,25 +491,25 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
 
       {/* Main Question Card */}
       {currentQ && (
-        <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-white/[0.09] space-y-6 shadow-2xl relative">
+        <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-6 shadow-2xl relative">
           {/* Question Metadata Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 font-semibold tracking-wider">
                 {currentQ.category.replace('_', ' ')}
               </span>
-              <span className="text-[10px] font-mono px-2.5 py-1 rounded-md bg-white/[0.04] text-zinc-400 border border-white/[0.08]">
+              <span className="text-[10px] font-mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200">
                 {currentQ.difficulty}
               </span>
             </div>
 
             {currentSession?.round_number === 3 && (
-              <div className="flex rounded-xl bg-black/40 p-1 border border-white/[0.08]">
+              <div className="flex rounded-xl bg-black/40 p-1 border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setInputMode('text')}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-75 ${
-                    inputMode === 'text' ? 'bg-cyan-500 text-black shadow-md' : 'text-zinc-400 hover:text-zinc-200'
+                    inputMode === 'text' ? 'bg-cyan-500 text-black shadow-md' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   Type Answer
@@ -462,7 +518,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                   type="button"
                   onClick={() => setInputMode('voice')}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-75 flex items-center gap-1.5 ${
-                    inputMode === 'voice' ? 'bg-amber-400 text-black shadow-md' : 'text-zinc-400 hover:text-zinc-200'
+                    inputMode === 'voice' ? 'bg-amber-400 text-black shadow-md' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   <Mic className="w-3.5 h-3.5" />
@@ -473,7 +529,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
           </div>
 
           {/* Question Text */}
-          <div className="text-base sm:text-lg font-semibold text-white leading-relaxed">
+          <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
             {currentQ.question_text}
           </div>
 
@@ -483,15 +539,16 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
               {currentQ.options.map((opt, oIdx) => {
                 const isSelected = selectedOption === opt;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={oIdx}
                     onClick={() => {
                       if (!answerFeedback) setSelectedOption(opt);
                     }}
-                    className={`flex items-center gap-3.5 p-4 rounded-xl border cursor-pointer fast-option-card ${
+                    className={`w-full text-left flex items-center gap-3.5 p-4 rounded-xl border cursor-pointer fast-option-card active:scale-[0.99] ${
                       isSelected
-                        ? 'bg-cyan-950/30 border-cyan-500/80 text-white shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
-                        : 'bg-[#0f121c]/70 border-white/[0.07] text-zinc-300 hover:bg-[#141824] hover:border-white/[0.15]'
+                        ? 'bg-violet-50 border-cyan-500/80 text-slate-900 shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white hover:border-white/[0.15]'
                     }`}
                   >
                     <span
@@ -502,7 +559,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                       {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                     </span>
                     <span className="text-xs sm:text-sm font-medium select-none">{opt}</span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -527,7 +584,7 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
             <div className="space-y-4 pt-2">
               {inputMode === 'text' ? (
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-2 flex items-center gap-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
                     <Brain className="w-4 h-4 text-violet-400" />
                     Candidate Response (Evaluated with RoBERTa Contextual Rubric)
                   </label>
@@ -537,11 +594,11 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                     disabled={!!answerFeedback}
                     rows={6}
                     placeholder="Structure your answer using the STAR method: Situation, Task, Action, and Result..."
-                    className="w-full bg-[#0a0c12]/90 border border-white/[0.09] rounded-2xl p-4 text-xs sm:text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-violet-500/80 focus:ring-1 focus:ring-violet-500/30 transition-all resize-none leading-relaxed font-sans"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs sm:text-sm text-slate-800 placeholder-zinc-600 focus:outline-none focus:border-violet-500/80 focus:ring-1 focus:ring-violet-500/30 transition-all resize-none leading-relaxed font-sans"
                   />
-                  <div className="flex items-center justify-between text-[11px] text-zinc-500 mt-2 font-mono">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 font-mono">
                     <span>Word Count: {textAnswer.split(/\s+/).filter(Boolean).length}</span>
-                    <span className="text-zinc-400">Tip: Quantify measurable engineering results and architectural trade-offs</span>
+                    <span className="text-slate-500">Tip: Quantify measurable engineering results and architectural trade-offs</span>
                   </div>
                 </div>
               ) : (
@@ -571,22 +628,22 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
                 )}
                 <span>Score: {Math.round(answerFeedback.score)}%</span>
               </div>
-              <p className="text-zinc-200 text-xs mt-1 leading-relaxed">
+              <p className="text-slate-800 text-xs mt-1 leading-relaxed">
                 {answerFeedback.feedback}
               </p>
 
               {answerFeedback.rubric_scores && Object.keys(answerFeedback.rubric_scores).length > 0 && (
-                <div className="flex flex-wrap gap-3 mt-3.5 pt-3 border-t border-white/[0.08] text-[11px] font-mono text-zinc-300">
-                  <span className="bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/[0.06]">
+                <div className="flex flex-wrap gap-3 mt-3.5 pt-3 border-t border-slate-200 text-[11px] font-mono text-slate-700">
+                  <span className="bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                     Relevance: <strong className="text-violet-300">{answerFeedback.rubric_scores.relevance}%</strong>
                   </span>
-                  <span className="bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/[0.06]">
+                  <span className="bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                     Completeness: <strong className="text-indigo-300">{answerFeedback.rubric_scores.completeness}%</strong>
                   </span>
-                  <span className="bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/[0.06]">
+                  <span className="bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                     Terminology: <strong className="text-amber-300">{answerFeedback.rubric_scores.terminology}%</strong>
                   </span>
-                  <span className="bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/[0.06]">
+                  <span className="bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                     Evidence: <strong className="text-emerald-300">{answerFeedback.rubric_scores.evidence}%</strong>
                   </span>
                 </div>
@@ -595,10 +652,10 @@ export const InterviewRunnerPage: React.FC<InterviewRunnerPageProps> = ({
           )}
 
           {/* Bottom Action Buttons */}
-          <div className="flex items-center justify-between pt-4 border-t border-white/[0.08]">
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
             <div>
               {answerFeedback && (
-                <span className="text-xs text-zinc-400 font-mono">Answer recorded on server.</span>
+                <span className="text-xs text-slate-500 font-mono">Answer recorded on server.</span>
               )}
             </div>
 

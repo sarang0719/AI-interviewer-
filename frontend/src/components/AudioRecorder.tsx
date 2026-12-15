@@ -5,9 +5,10 @@ import { api } from '../services/api';
 interface AudioRecorderProps {
   onTranscriptReady: (transcript: string, durationSec: number, audioBlob?: Blob) => void;
   referenceText?: string;
+  defaultLanguage?: 'auto' | 'en' | 'ta';
 }
 
-export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady, referenceText }) => {
+export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady, referenceText, defaultLanguage = 'auto' }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -17,6 +18,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
   const [transcript, setTranscript] = useState('');
   const [werScore, setWerScore] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [language, setLanguage] = useState(defaultLanguage);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -100,7 +102,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
     setErrorMsg(null);
 
     try {
-      const res = await api.transcribeAudio(audioBlob, referenceText);
+      const res = await api.transcribeAudio(audioBlob, referenceText, language);
       setTranscript(res.raw_transcript);
       if (res.wer_score !== undefined) {
         setWerScore(res.wer_score);
@@ -124,7 +126,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
   };
 
   return (
-    <div className="glass-panel p-5 sm:p-6 rounded-2xl border border-white/[0.08] shadow-xl">
+    <div className="voice-recorder glass-panel p-5 sm:p-6 rounded-2xl border border-white/[0.08] shadow-xl">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <div className={`p-2 rounded-xl ${isRecording ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-violet-500/15 text-violet-400 border border-violet-500/20'}`}>
@@ -150,6 +152,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
           <span>{errorMsg}</span>
         </div>
       )}
+
+      <label className="block text-xs font-semibold text-slate-700 mb-3">Spoken language <select value={language} onChange={e => setLanguage(e.target.value as 'auto' | 'en' | 'ta')} disabled={isTranscribing || isRecording} className="ml-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800"><option value="en">English</option><option value="ta">Tamil</option><option value="auto">Auto-detect</option></select></label>
 
       {/* Recording Controls & Visualizer */}
       <div className="flex flex-wrap items-center gap-3">

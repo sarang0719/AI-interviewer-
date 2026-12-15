@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 from pydantic_settings import BaseSettings
 
@@ -15,8 +16,8 @@ class Settings(BaseSettings):
         "sqlite:///./interview_analyzer.db"
     )
     
-    # Authentication
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "interview-analyzer-super-secret-jwt-key-2026-antigravity")
+    # Authentication: require env SECRET_KEY in production; generate ephemeral runtime secret otherwise
+    SECRET_KEY: str = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     

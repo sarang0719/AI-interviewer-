@@ -21,8 +21,11 @@ def run_isolated_python_code(
         except Exception:
             test_cases = []
 
-    # Quick safety heuristics
-    disallowed_modules = ["subprocess", "shutil", "socket", "http.server", "urllib.request"]
+    # Expanded safety heuristics
+    disallowed_modules = [
+        "subprocess", "shutil", "socket", "http", "urllib", "requests",
+        "os", "sys", "ctypes", "importlib", "pathlib", "builtins", "multiprocessing"
+    ]
     for mod in disallowed_modules:
         if f"import {mod}" in source_code or f"from {mod}" in source_code:
             return {
@@ -33,6 +36,17 @@ def run_isolated_python_code(
                 "execution_time_ms": 0.0,
                 "memory_usage_mb": 0.0,
                 "error_message": f"Execution rejected: restricted module '{mod}' is not allowed in sandbox environment."
+            }
+    for call in ("__import__", "eval(", "exec(", "open("):
+        if call in source_code:
+            return {
+                "passed_count": 0,
+                "total_count": len(test_cases),
+                "test_results": [],
+                "status": "Security Violation",
+                "execution_time_ms": 0.0,
+                "memory_usage_mb": 0.0,
+                "error_message": f"Execution rejected: restricted builtin '{call}' is not allowed in sandbox."
             }
 
     # Prepare harness script
@@ -50,11 +64,16 @@ def run_isolated_python_code(
         with open(cases_file, "w", encoding="utf-8") as f:
             json.dump(test_cases, f)
 
-        # Harness code that loads user code and iterates test cases
+        # Harness code that applies CPU limits and runs candidate test cases
         harness_code = f"""
 import sys
 import json
 import time
+try:
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+except Exception:
+    pass
 
 # --- Candidate Code ---
 {source_code}
@@ -126,7 +145,7 @@ if __name__ == '__main__':
         start_time = time.perf_counter()
         try:
             proc = subprocess.run(
-                [sys.executable, str(script_file)],
+                [sys.executable, "-I", str(script_file)],
                 capture_output=True,
                 text=True,
                 timeout=timeout_seconds,

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 import numpy as np
 
 from app.database import get_db
+from app.config import settings
 from app.models.user import User
 from app.models.interview import InterviewAttempt, InterviewSession, CandidateAnswer
 from app.models.resume import ResumeAnalysis
@@ -15,7 +16,6 @@ from app.services.auth_service import get_current_user
 from app.services.roberta_service import roberta_service
 from app.services.gru_service import gru_service
 from app.services.catboost_service import catboost_service
-from app.ml.evaluate_all_models import get_cached_or_run_evaluation, train_and_evaluate_all
 
 router = APIRouter(prefix="/ai", tags=["AI Pipeline & Model Research"])
 
@@ -33,6 +33,8 @@ def predict_attempt_performance(
     Stage 4: GRU sequential feature modeling across ordered answers
     Stage 5: CatBoost score & performance-category prediction
     """
+    if not (settings.MODELS_DIR / 'catboost_regressor.cbm').exists():
+        raise HTTPException(status_code=503, detail='No verified prediction model is configured.')
     attempt = db.query(InterviewAttempt).filter(
         InterviewAttempt.id == attempt_id,
         InterviewAttempt.user_id == current_user.id
@@ -152,11 +154,9 @@ def get_research_benchmark():
     pipeline against CNN-BiLSTM, DistilBERT, BiLSTM, and Rule-based baselines,
     with ablation studies and data leakage verification.
     """
-    results = get_cached_or_run_evaluation()
-    return results
+    raise HTTPException(status_code=503, detail="No verified live benchmark is configured.")
 
 @router.post("/re-evaluate", response_model=ResearchBenchmarkDashboardResponse)
 def rerun_evaluation_benchmark(current_user: User = Depends(get_current_user)):
     """Triggers reproducible re-evaluation across all 5 models and 4 ablations"""
-    results = train_and_evaluate_all()
-    return results
+    raise HTTPException(status_code=503, detail="Training on demonstration data is disabled. Configure a verified dataset first.")
