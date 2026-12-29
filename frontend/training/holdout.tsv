@@ -1,0 +1,60 @@
+Frontend diagnosis	10	I would capture the slow update with the React profiler while typing.
+Frontend diagnosis	01	On the same phone I would compare the keypress delay across the two builds.
+Frontend diagnosis	11	Record a performance trace during typing. Compare input latency for that search after the fix.
+Frontend diagnosis	00	It probably needs more memory. I would switch frameworks.
+Form reliability	10	Read the HTTP status and keep the form open with an error if the order is rejected.
+Form reliability	01	I would write a test that makes checkout return a network failure and checks the displayed message.
+Form reliability	11	Only show success after server confirmation. Mock a rejected request in a component test.
+Form reliability	00	I would always show success immediately and email the order later.
+Accessible interaction	10	When it opens place focus on the first field and send it back to the opener when dismissed.
+Accessible interaction	01	I would walk through the fields with Tab and submit with Enter without a mouse.
+Accessible interaction	11	Trap focus inside the modal. Test forward and backward keyboard navigation through submission.
+Accessible interaction	00	Make the close button brighter and use a bigger font.
+Evaluation design	10	Put all the rows of each customer in one fold so the same person cannot leak across sets.
+Evaluation design	01	Use last quarter as the test period and fit only to earlier months.
+Evaluation design	11	Group by customer before splitting. Evaluate on later dates and exclude future features.
+Evaluation design	00	I would randomly shuffle the individual rows and report training accuracy.
+Imbalanced classification	10	Report fraud precision and recall for the flagged payments.
+Imbalanced classification	01	Choose the cutoff that fits the investigators' review budget on held out data.
+Imbalanced classification	11	Chart precision versus recall. Tune the decision threshold to minimize investigation and missed fraud costs.
+Imbalanced classification	00	I would use accuracy alone and always classify a transaction as legitimate.
+Production monitoring	10	I would inspect feature histograms across customers before and after launch.
+Production monitoring	01	I would shadow the new forecaster against the current one on fresh outcomes.
+Production monitoring	11	Compare training and production input distributions. Backtest the challenger against the incumbent before deploying.
+Production monitoring	00	Deploy the newest model immediately and wait for support tickets.
+Retry-safe writes	10	Send the same idempotency token when the client retries the purchase.
+Retry-safe writes	01	I would let the database reject a duplicate with a unique index within the transaction.
+Retry-safe writes	11	Keep the original payment request identifier across retries. Enforce uniqueness with a database constraint.
+Retry-safe writes	00	Generate a fresh idempotency key on every retry and charge the card again.
+Database performance	10	Run explain analyze and check which scan accounts for most elapsed time.
+Database performance	01	Replay peak traffic and measure tail latency on a realistically sized orders table.
+Database performance	11	Inspect the query execution plan. Compare p95 latency before and after under representative load.
+Database performance	00	I would buy a larger machine and assume that fixes it.
+Cache consistency	10	Once the write commits I would delete the stale address from Redis.
+Cache consistency	01	My integration test would seed the cache, change the address and check the next read.
+Cache consistency	11	Evict the customer cache entry after commit. Warm the cache and test that a second fetch reads the updated value.
+Cache consistency	00	Cache all addresses forever and return the oldest copy.
+Event ingestion	10	Push each playback message onto a persistent Kafka queue.
+Event ingestion	01	I would discard repeated event identifiers before updating counts.
+Event ingestion	11	Append the plays to a durable stream. Deduplicate with a stable view ID.
+Event ingestion	00	Count every incoming HTTP request directly in a browser variable.
+Event-time ordering	10	Use an upsert keyed by the shared event identifier when combining feeds.
+Event-time ordering	01	Bucket by the producer timestamp and adjust aggregates for late records.
+Event-time ordering	11	Match duplicates on their record ID. Keep event time windows open until a watermark passes.
+Event-time ordering	00	I would just concatenate both inputs in arrival order.
+Telemetry replay	10	Compute rolling dashboard totals in a streaming job as messages arrive.
+Telemetry replay	01	Keep an immutable archive of raw device readings for later batch jobs.
+Telemetry replay	11	Feed the dashboard from a stream processor. Save raw telemetry in object storage so I can replay it.
+Telemetry replay	00	I would email everyone a screenshot and discard the input readings.
+String rotation	10	I would first reject the pair if the strings have different lengths.
+String rotation	01	Look for the target as a substring of the source repeated twice.
+String rotation	11	Compare their lengths. Search for the other string inside the doubled source.
+String rotation	00	Sum the character values and accept if the totals agree.
+Linked-list merge	10	Compare the heads and splice the lower one onto the output before stepping it forward.
+Linked-list merge	01	As soon as one chain is empty I attach the other list to the tail.
+Linked-list merge	11	Pick the smaller head and advance its pointer. Connect the remaining suffix when one side runs out.
+Linked-list merge	00	I would concatenate both lists and leave their order unchanged.
+Cycle repair	10	I would put each node identity in a set and check for a repeat.
+Cycle repair	01	Set the next link of the cycle predecessor to null so the path stops at that node.
+Cycle repair	11	Move slow and fast pointers until they meet. Find the loop entry and cut the edge from its predecessor.
+Cycle repair	00	I would delete the entire list whenever traversal takes longer than a second.

@@ -40,7 +40,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
       ]);
       setReport(rep);
       const attemptRecs = recs.filter((r) => r.attempt_id === attemptId);
-      setRecommendations(attemptRecs.length > 0 ? attemptRecs : recs.slice(0, 4));
+      setRecommendations(attemptRecs);
     } catch (err) {
       console.warn('Failed to load report data:', err);
     } finally {
@@ -70,67 +70,18 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
   }
 
   return (
-    <div className="space-y-8 pb-20 max-w-6xl mx-auto">
-      {/* Top Banner: Overall Score & AI Prediction */}
-      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-violet-50/40 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-violet-600/[0.08] blur-[90px] pointer-events-none rounded-full" />
-        
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 relative z-10">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/25 text-violet-300 text-xs font-mono mb-3">
-              <Award className="w-3.5 h-3.5 text-amber-400" />
-              <span>Comprehensive Attempt #{attemptId} Evaluation Report</span>
-            </div>
-
-            <div className="flex flex-wrap items-baseline gap-6 mt-1">
-              <div>
-                <span className="text-xs text-slate-500 font-medium uppercase tracking-wider block">
-                  Weighted Assessment Benchmark
-                </span>
-                <span className="text-4xl sm:text-5xl font-black text-slate-900 font-mono mt-1 block tracking-tight">
-                  {Math.round(report.overall_score)}%
-                </span>
-              </div>
-
-              <div className="sm:border-l sm:border-slate-200 sm:pl-6">
-                <span className="text-xs text-violet-400 font-bold uppercase tracking-wider block flex items-center gap-1.5">
-                  <Brain className="w-3.5 h-3.5" />
-                  AI Ensemble Prediction (CatBoost)
-                </span>
-                <div className="flex items-center gap-3 mt-1">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">
-                  {report.ai_predicted_score != null ? `${Math.round(report.ai_predicted_score)}%` : 'Not available'}
-                  </span>
-                  {report.ai_predicted_score != null && <ScoreBadge score={report.ai_predicted_score} size="md" />}
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500 mt-4 max-w-2xl leading-relaxed">
-              {report.executive_summary ||
-                'Calculated across resume matching (10%), aptitude MCQs (25%), coding sandbox (40%), and HR STAR answers (25%). Normalized for completed components.'}
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => onNavigate('interview')}
-              className="px-5 py-2.5 bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-700 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.35)] transition-all active:scale-[0.98]"
-            >
-              Start New Attempt
-            </button>
-            <button
-              onClick={() => onNavigate('progress')}
-              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl border border-slate-200 transition-all flex items-center gap-1.5 active:scale-[0.98]"
-            >
-              <TrendingUp className="w-4 h-4 text-violet-400" />
-              <span>View Trajectory</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 4-Component Score Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-8 pt-6 border-t border-slate-200 relative z-10">
+    <div className="session-sheet space-y-6 pb-20">
+      <header className="report-cover"><div><small>Interview debrief / Attempt #{attemptId}</small>
+        <h1>Session report</h1><p>{report.executive_summary || 'Your completed rounds and next practice priorities.'}</p></div>
+        <div><strong>{Math.round(report.overall_score)}%</strong><small>Weighted assessment score</small></div>
+      </header>
+      <div className="report-actions"><button className="lab-primary" onClick={() => onNavigate('research')}>Practice a general HR round</button>
+        <button onClick={() => onNavigate('interview')}>Start new attempt</button>
+        <button onClick={() => onNavigate('progress')}>View progress</button>
+        {report.ai_predicted_score != null && <span>CatBoost estimate · {Math.round(report.ai_predicted_score)}%</span>}
+      </div>
+      <section><h2 className="text-2xl mb-3">Round breakdown</h2>
+        <div className="report-rounds grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
             <div className="text-[11px] text-slate-500 font-medium">Resume Match (10%)</div>
             <div className="text-xl font-black text-slate-900 font-mono mt-1">
@@ -167,7 +118,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Recharts Radar Visualization & Strengths Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -176,7 +127,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
           <div className="w-full flex items-center justify-between mb-2">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-violet-400" />
-              Competency Radar Distribution
+              Skills across rounds
             </h3>
             <span className="text-[11px] font-mono text-slate-400">Scale: 0-100</span>
           </div>
@@ -208,7 +159,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
             </h3>
             <div className="space-y-2">
               {report.strengths.map((str, idx) => (
-                <div key={idx} className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-xs text-emerald-300 leading-relaxed">
+                <div key={idx} className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-xs text-emerald-800 leading-relaxed">
                   {str}
                 </div>
               ))}
@@ -225,7 +176,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
             </h3>
             <div className="space-y-2">
               {report.weaknesses.map((w, idx) => (
-                <div key={idx} className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-300 leading-relaxed">
+                <div key={idx} className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-800 leading-relaxed">
                   {w}
                 </div>
               ))}
@@ -242,10 +193,10 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Brain className="w-4 h-4 text-violet-400" />
-            Personalized Practice Engine Recommendations
+            Your coaching plan
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Evidence-backed actionable tasks mapped directly from observed test case misses and rubric criteria.
+            Practice tasks from this attempt.
           </p>
         </div>
 
@@ -261,7 +212,7 @@ export const SessionReportPage: React.FC<SessionReportPageProps> = ({ attemptId,
 
               <div className="text-xs text-slate-500">
                 <span className="font-semibold text-slate-400 block text-[11px] uppercase">Observed Evidence:</span>
-                <span className="text-rose-300/90">{rec.weakness_evidence}</span>
+                <span className="text-rose-800">{rec.weakness_evidence}</span>
               </div>
 
               <div className="text-xs text-slate-700">

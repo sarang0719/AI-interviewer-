@@ -1,0 +1,10 @@
+2553533	String rotation	0	First make sure s1 and s2 are of the same length
+2553533	String rotation	1	s2 is a substring of s1 concatenated with s1
+2553568	String rotation	0	Check the length first
+2553688	String rotation	0	the 2 strings have the same length
+2725117	String rotation	1	s2 is a substring of s1 concatenated with s1
+44190292	Linked-list merge	0	Compare the two heads A and B
+10707528	Linked-list merge	1	if (list1 == null) return list2
+5607646	Cycle repair	0	tortoise and hare algorithm
+5607646	Cycle repair	1	set the next pointer/reference of this element to null
+5607713	Cycle repair	0	add it to the identity map

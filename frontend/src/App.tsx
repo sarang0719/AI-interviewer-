@@ -7,13 +7,14 @@ import { ResumeAnalysisPage } from './pages/ResumeAnalysisPage';
 import { InterviewRunnerPage } from './pages/InterviewRunnerPage';
 import { SessionReportPage } from './pages/SessionReportPage';
 import { ProgressTrackingPage } from './pages/ProgressTrackingPage';
+import { GeneralRound } from './components/GeneralRound';
 import { ModelResearchPage } from './pages/ModelResearchPage';
 import { User } from './types';
 import { api } from './services/api';
 
 export function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('auth');
+  const [activeTab, setActiveTab] = useState<string>(() => ['#general-hr', '#role-practice'].includes(window.location.hash) ? 'research' : 'auth');
   const [activeAttemptId, setActiveAttemptId] = useState<number | undefined>(undefined);
   const [selectedResumeId, setSelectedResumeId] = useState<number | undefined>(undefined);
   const [selectedRoleId, setSelectedRoleId] = useState<number | undefined>(undefined);
@@ -147,7 +148,7 @@ export function App() {
           )}
 
           {activeTab === 'research' && (
-            <ModelResearchPage />
+            <><GeneralRound /><details className="glass-panel p-5"><summary className="cursor-pointer font-semibold">Multi-round model research</summary><ModelResearchPage /></details></>
           )}
         </div>
       </main>

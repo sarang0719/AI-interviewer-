@@ -1,0 +1,18 @@
+Frontend diagnosis	0	I would wrap the search results in a React Profiler and log render duration.	https://react.dev/reference/react/Profiler
+Frontend diagnosis	1	I would replay the slow typing interaction after the patch and compare durations.	https://react.dev/reference/react/Profiler
+Form reliability	0	Show a recovery message when the server declines checkout and keep the entered fields.	https://testing-library.com/docs/react-testing-library/example-intro/
+Form reliability	1	Stub the checkout endpoint to return 500 and check what the shopper sees.	https://testing-library.com/docs/react-testing-library/example-intro/
+Accessible interaction	0	Keep focus cycling within the active dialog and give it back when dismissed.	https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+Accessible interaction	1	Try every field forward and backward without touching a mouse.	https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+Evaluation design	0	Assign a whole account to one fold so the test contains unfamiliar accounts.	https://scikit-learn.org/stable/modules/cross_validation.html
+Evaluation design	1	Train on earlier observations and reserve the newest period for evaluation.	https://scikit-learn.org/stable/modules/cross_validation.html
+Imbalanced classification	0	Count true alerts against false alarms and track the fraction of actual fraud detected.	https://developers.google.com/machine-learning/crash-course/classification
+Imbalanced classification	1	Price the two kinds of mistakes on a validation set before setting the alert cutoff.	https://scikit-learn.org/stable/modules/classification_threshold.html
+Production monitoring	0	Break down the shift in serving inputs by customer segment after launch.	https://developers.google.com/machine-learning/crash-course/production-ml-systems
+Production monitoring	1	Run the proposed replacement alongside the incumbent and compare their forecasts.	https://developers.google.com/machine-learning/crash-course/production-ml-systems
+Retry-safe writes	0	Tag another attempt at the same purchase with its original idempotency token.	https://docs.stripe.com/api/idempotent_requests
+Retry-safe writes	1	Reserve a single payment record with a unique index before issuing the charge.	https://www.postgresql.org/docs/current/ddl-constraints.html
+Database performance	0	Read the planner output to locate the scan consuming most execution time.	https://www.postgresql.org/docs/current/using-explain.html
+Database performance	1	Time the same mix of orders queries at peak concurrency after applying the index.	https://learn.microsoft.com/en-us/training/modules/explore-query-performance-optimization/
+Cache consistency	0	After the address update succeeds remove its stale entry from Redis.	https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside
+Cache consistency	1	Fetch an address to populate Redis, save a replacement and fetch the same customer again.	https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside

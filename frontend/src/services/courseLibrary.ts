@@ -1,0 +1,19 @@
+export const curriculum: Record<string, {title:string; provider:string; url:string; exercise:string}> = {
+  'Frontend diagnosis': {title:'Learn Performance',provider:'web.dev',url:'https://web.dev/learn/performance',exercise:'Record one slow interaction. Include a trace and before-and-after input timings in your next answer.'},
+  'Form reliability': {title:'Learn Testing',provider:'web.dev',url:'https://web.dev/learn/testing',exercise:'Make a checkout request fail in a component test. Show the message a customer sees and the assertion that verifies it.'},
+  'Accessible interaction': {title:'Learn Accessibility',provider:'web.dev',url:'https://web.dev/learn/accessibility',exercise:'Walk through a dialog without a mouse. Document the focus order and what happens when you close it.'},
+  'Evaluation design': {title:'Datasets, generalization and overfitting',provider:'Google ML Crash Course',url:'https://developers.google.com/machine-learning/crash-course/overfitting',exercise:'Sketch a train/test split with dates and customer IDs. Identify one feature that could leak information.'},
+  'Imbalanced classification': {title:'Classification',provider:'Google ML Crash Course',url:'https://developers.google.com/machine-learning/crash-course/classification',exercise:'Compare two alert thresholds. State the false-alarm cost and pick one threshold for a fixed review budget.'},
+  'Production monitoring': {title:'Production ML systems',provider:'Google ML Crash Course',url:'https://developers.google.com/machine-learning/crash-course/production-ml-systems',exercise:'Design a launch check with an input-drift metric, a baseline and a condition for rolling back.'},
+  'Retry-safe writes': {title:'Idempotent requests',provider:'Stripe API guide',url:'https://docs.stripe.com/api/idempotent_requests',exercise:'Draw two overlapping retries. Mark where a stable key is stored and which response each request receives.'},
+  'Database performance': {title:'Explore query performance optimization',provider:'Microsoft Learn',url:'https://learn.microsoft.com/en-us/training/modules/explore-query-performance-optimization/',exercise:'Annotate a query plan and measure a change with a representative workload. Bring both results to the next interview.'},
+  'Cache consistency': {title:'Implement data operations in Azure Managed Redis',provider:'Microsoft Learn',url:'https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/',exercise:'Write a read–update–read test with a warm cache and show the value returned after the write.'}
+};
+Object.assign(curriculum, {
+  'Event ingestion': {title:'Kafka introduction',provider:'Apache Kafka',url:'https://kafka.apache.org/intro',exercise:'Trace a playback event through a retry and explain where it becomes safe to count.'},
+  'Event-time ordering': {title:'Beam programming guide',provider:'Apache Beam',url:'https://beam.apache.org/documentation/programming-guide/',exercise:'Draw a timeline for a delayed event and show which window receives the correction.'},
+  'Telemetry replay': {title:'Stream processing concepts',provider:'Apache Flink',url:'https://flink.apache.org/what-is-flink/flink-applications/',exercise:'Replay one hour of readings and reconcile the batch totals against the live view.'},
+  'String rotation': {title:'String search',provider:'Princeton Algorithms',url:'https://algs4.cs.princeton.edu/53substring/',exercise:'Trace the substring test for an empty pair, a rotation and an unequal-length pair.'},
+  'Linked-list merge': {title:'Mergesort',provider:'Princeton Algorithms',url:'https://algs4.cs.princeton.edu/22mergesort/',exercise:'Draw the two input pointers after each comparison, including when a chain ends.'},
+  'Cycle repair': {title:'Cycle detection',provider:'CP-Algorithms',url:'https://cp-algorithms.com/others/tortoise_and_hare.html',exercise:'Trace a self-loop and a longer cycle. Mark the exact edge to cut in each drawing.'}
+});
