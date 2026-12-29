@@ -1,14 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
-import { api } from '../services/api';
+import { api, type CommunicationResult } from '../services/api';
 
 interface AudioRecorderProps {
   onTranscriptReady: (transcript: string, durationSec: number, audioBlob?: Blob) => void;
+  onBusyChange?: (busy:boolean)=>void;
+  communicationQuestion?: string;
+  onAssessment?: (result:CommunicationResult, audio:Blob)=>void;
+  onRecordingChange?: ()=>void;
   referenceText?: string;
   defaultLanguage?: 'auto' | 'en' | 'ta';
 }
 
-export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady, referenceText, defaultLanguage = 'auto' }) => {
+export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady, onBusyChange, communicationQuestion, onAssessment, onRecordingChange, referenceText, defaultLanguage = 'auto' }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -25,14 +29,26 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
   const timerRef = useRef<any>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
+  const streamRef=useRef<MediaStream|null>(null);
+  const mounted=useRef(false);
+  const starting=useRef(false);
+  useEffect(()=>{
+    mounted.current=true;
+    return ()=>{
+      mounted.current=false;
+      if(timerRef.current) clearInterval(timerRef.current);
+      if(mediaRecorderRef.current) mediaRecorderRef.current.onstop=null;
+      streamRef.current?.getTracks().forEach(track=>track.stop());
     };
-  }, [audioUrl]);
+  },[]);
+  useEffect(()=>()=>{if(audioUrl) URL.revokeObjectURL(audioUrl);
+    audioElementRef.current?.pause(); audioElementRef.current=null;},[audioUrl]);
+
+  useEffect(()=>{onBusyChange?.(isRecording || isTranscribing);},[isRecording,isTranscribing,onBusyChange]);
 
   const startRecording = async () => {
+    if(starting.current || isTranscribing) return;
+    starting.current=true;
     setErrorMsg(null);
     audioChunksRef.current = [];
     setAudioUrl(null);
@@ -42,7 +58,16 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      if (!mounted.current) {stream.getTracks().forEach(t=>t.stop()); return;}
+      streamRef.current=stream;
+      const mediaRecorder = new MediaRecorder(stream);
+      onRecordingChange?.();
+      mediaRecorder.onerror=()=>{
+        setErrorMsg('Recording interrupted. Check your microphone and record again.');
+        setIsRecording(false);
+        stream.getTracks().forEach(t=>t.stop());
+        clearInterval(timerRef.current);
+      };
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
@@ -52,23 +77,26 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const blob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType });
         const url = URL.createObjectURL(blob);
         setAudioBlob(blob);
         setAudioUrl(url);
         stream.getTracks().forEach((track) => track.stop());
       };
 
+      let elapsed=0;
       mediaRecorder.start(250);
       setIsRecording(true);
 
       timerRef.current = setInterval(() => {
-        setRecordingDuration((prev) => prev + 1);
+        setRecordingDuration(++elapsed);
+        if(communicationQuestion && elapsed>=119 && mediaRecorder.state==='recording'){mediaRecorder.stop(); clearInterval(timerRef.current); setIsRecording(false);}
       }, 1000);
     } catch (err: any) {
+      streamRef.current?.getTracks().forEach(t=>t.stop());
       console.error('Microphone access denied:', err);
       setErrorMsg('Microphone access denied. You can record with permissions or type your answer directly.');
-    }
+    } finally { starting.current=false; }
   };
 
   const stopRecording = () => {
@@ -102,6 +130,14 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
     setErrorMsg(null);
 
     try {
+      if(communicationQuestion && onAssessment){
+        const result=await api.analyzeCommunication(audioBlob,communicationQuestion,language);
+        if(!mounted.current) return;
+        setTranscript(result.transcript);
+        onAssessment(result,audioBlob);
+        onTranscriptReady(result.transcript,recordingDuration,audioBlob);
+        return;
+      }
       const res = await api.transcribeAudio(audioBlob, referenceText, language);
       setTranscript(res.raw_transcript);
       if (res.wer_score !== undefined) {
@@ -160,7 +196,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
         {!isRecording ? (
           <button
             type="button"
-            onClick={startRecording}
+            onClick={startRecording} disabled={isTranscribing}
             className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-700 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.35)] transition-all active:scale-[0.98]"
           >
             <Mic className="w-4 h-4" />
@@ -195,14 +231,15 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscriptReady,
               className="flex items-center gap-2 px-4 py-2.5 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs font-bold rounded-xl border border-violet-500/40 transition-all disabled:opacity-50 active:scale-[0.98]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isTranscribing ? 'animate-spin' : ''}`} />
-              <span>{isTranscribing ? 'Transcribing with Whisper...' : 'Transcribe to Text'}</span>
+              <span>{communicationQuestion ? (isTranscribing?'Analyzing recording…':'Analyze recording') : (isTranscribing?'Transcribing with Whisper…':'Transcribe to Text')}</span>
             </button>
           </>
         )}
       </div>
 
       {/* Transcript Review Box */}
-      {transcript && (
+      {communicationQuestion && transcript && <p role="status">Recording analyzed. Your feedback will appear in the final report.</p>}
+      {!communicationQuestion && transcript && (
         <div className="mt-5 pt-4 border-t border-white/[0.08]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">

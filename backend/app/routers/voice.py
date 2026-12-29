@@ -168,3 +168,31 @@ def correct_user_transcript(
         "corrected_transcript": trans.corrected_transcript,
         "wer_score": trans.wer_score
     }
+
+
+@router.post("/general-hr/communication")
+def assess_general_hr_audio(file: UploadFile = File(...), question: str = Form(..., max_length=1200),
+                            language: str = Form("auto")):
+    """Stateless practice, like the guest General HR round. Never expose uploaded audio."""
+    import tempfile
+    from app.services.communication_service import CAPACITY, analyze
+    if language not in {"auto","en","ta"}:
+        raise HTTPException(400,"Unsupported language.")
+    if not CAPACITY.acquire(blocking=False):
+        raise HTTPException(429,"Another recording is being analyzed. Please retry in a moment.")
+    try:
+        with tempfile.NamedTemporaryFile() as recording:
+            size = 0
+            while chunk := file.file.read(65536):
+                size += len(chunk)
+                if size > 12*1024*1024:
+                    raise HTTPException(413,"Please record a shorter answer (12 MB limit).")
+                recording.write(chunk)
+            recording.flush()
+            return analyze(recording.name, question, None if language=="auto" else language)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    except (RuntimeError,OSError) as exc:
+        raise HTTPException(503,"Speech analysis unavailable. Retry or type your answer.") from exc
+    finally:
+        CAPACITY.release()

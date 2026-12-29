@@ -62,6 +62,13 @@ class WhisperService:
 
         return True, "Valid"
 
+    def recognize(self, audio, language=None, word_timestamps=False):
+        import whisper
+        if self._model is None:
+            self._model = whisper.load_model(self.model_name)
+        return self._model.transcribe(audio, language=language, fp16=False,
+                                      word_timestamps=word_timestamps)
+
     def transcribe_audio(
         self, 
         audio_path: str, 
@@ -82,10 +89,7 @@ class WhisperService:
 
         # Attempt to load local whisper model
         try:
-            import whisper
-            if self._model is None:
-                self._model = whisper.load_model(self.model_name)
-            result = self._model.transcribe(audio_path, language=language, fp16=False)
+            result = self.recognize(audio_path, language)
             raw_transcript = result.get("text", "").strip()
         except Exception as e:
             raise RuntimeError(f"Speech transcription unavailable ({e}). Please retry or type your answer.")

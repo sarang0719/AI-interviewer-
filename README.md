@@ -283,3 +283,11 @@ The script will:
 
 ## 📄 License
 Academic Capstone Project — Final-Year B.Tech Information Technology.
+
+### General HR communication coaching
+
+Open `/#general-hr` on localhost. For either behavioral question, choose **Start Recording**, speak for up to two minutes, stop, then choose **Analyze recording**. The debrief includes replay and a six-part communication report for each analyzed answer. Typed answers also work. Audio and reports follow the lifetime of the current browser round; server-side temporary audio is removed after processing.
+
+The existing FastAPI environment needs its Python requirements and FFmpeg on PATH. Local Whisper uses the base model. PocketSphinx ships an English acoustic model, phone recognizer and pronunciation dictionary. Grammar, vocabulary and coherence use local Ollama: install the model with `ollama pull llama3.2` and run the Ollama service at 127.0.0.1:11434. The backend's LOCAL_HR_MODEL setting can select another installed model.
+
+The six equally weighted scores are coaching estimates. Fluency and pace use timed speech and signal levels. English pronunciation uses the recording, dictionary variants and a separate acoustic decoder. Word-level flags suggest places to replay; accent and microphone differences can affect them. An unavailable reviewer, uncertain audio or unsupported pronunciation language produces a partial report. These scores are separate from the general knowledge answer key and topic benchmarks.

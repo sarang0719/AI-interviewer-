@@ -53,7 +53,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json();
 }
 
+export type CommunicationResult = {
+  transcript:string;
+  overall:number|null;
+  scores:Record<string,{score:number|null;feedback:string}>;
+  words:{word:string;start:number;end:number;phones:string;syllables:number}[];
+};
 export const api = {
+  async analyzeCommunication(file:Blob,question:string,language:string) {
+    const body=new FormData();
+    body.append('file',file,'recording');
+    body.append('question',question);
+    body.append('language',language);
+    return request<CommunicationResult>('/voice/general-hr/communication',{method:'POST',body});
+  },
   // Auth
   async register(data: { email: string; password: string; full_name: string }) {
     const res = await request<{ access_token: string; user_id: number; email: string; full_name: string; is_admin?: boolean }>('/auth/register', {
